@@ -179,7 +179,7 @@ async function loadDashboard(){
    <td>₹${Number(r.balance)||0}</td>
    <td>${safe(r.status)}</td>
    <td>
-    ${r.status === "pending"
+   ${String(r.status || "").trim().toLowerCase() === "pending"
       ? `<button onclick="approveRetailer('${r.id}')">Approve</button>`
       : "Approved"}
    </td>
