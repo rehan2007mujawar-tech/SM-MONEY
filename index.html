@@ -4,34 +4,204 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SM MONEY</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:Arial;background:#eef2f7;color:#172554}
-header{background:#102a56;color:white;padding:25px;text-align:center}
-header h1{margin:0}
-main{max-width:450px;margin:30px auto;padding:20px}
-.card{background:white;padding:25px;border-radius:16px;box-shadow:0 4px 15px #0001}
-h2{margin-top:0}
-input,button{width:100%;padding:14px;margin:9px 0;border-radius:8px;font-size:16px}
-input{border:1px solid #ccd3df}
-button{background:#087f5b;color:white;border:0;font-weight:bold}
-footer{text-align:center;color:#64748b;margin-top:25px}
+header{background:#102a56;color:white;padding:20px;text-align:center}
+main{max-width:950px;margin:25px auto;padding:15px}
+.card{background:white;padding:20px;border-radius:14px;margin-bottom:18px;box-shadow:0 3px 12px #0001}
+input,button{width:100%;padding:13px;margin:8px 0;border-radius:8px;font-size:16px}
+input{border:1px solid #cbd5e1}
+button{background:#087ff5;color:white;border:0;font-weight:bold;cursor:pointer}
+button.logout{background:#dc2626}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:#eaf3ff;padding:16px;border-radius:10px}
+.stat h2{margin:8px 0}
+table{width:100%;border-collapse:collapse;min-width:500px}
+th,td{padding:11px;border-bottom:1px solid #ddd;text-align:left}
+.tablewrap{overflow-x:auto}
+.hidden{display:none}
+#message{color:#dc2626}
 </style>
 </head>
 <body>
+
 <header>
 <h1>SM MONEY</h1>
-<p>Money Transfer Management</p>
+<p>Admin Management Dashboard</p>
 </header>
+
 <main>
+<section id="loginBox" class="card">
+<h2>Admin Login</h2>
+<input id="email" type="email" placeholder="Admin Email">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()">Login</button>
+<p id="message"></p>
+</section>
+
+<section id="dashboard" class="hidden">
 <div class="card">
-<h2>Welcome</h2>
-<p>Login to your account</p>
-<input type="email" placeholder="Email address">
-<input type="password" placeholder="Password">
-<button onclick="alert('Login system will be connected next!')">Login</button>
+<h2>Welcome, Admin</h2>
+<button onclick="loadDashboard()">Refresh Dashboard</button>
+<button class="logout" onclick="logout()">Logout</button>
 </div>
-<footer>SM MONEY © 2026</footer>
+
+<div class="stats">
+<div class="stat"><p>Total Retailers</p><h2 id="retailerCount">0</h2></div>
+<div class="stat"><p>Total Balance</p><h2 id="totalBalance">₹0</h2></div>
+<div class="stat"><p>Wallet Requests</p><h2 id="requestCount">0</h2></div>
+<div class="stat"><p>Transactions</p><h2 id="transactionCount">0</h2></div>
+</div>
+
+<div class="card">
+<h2>Retailers</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Name</th><th>Mobile</th><th>Shop</th><th>Balance</th></tr></thead>
+<tbody id="retailerRows"></tbody>
+</table>
+</div>
+</div>
+
+<div class="card">
+<h2>Wallet Requests</h2>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Retailer ID</th><th>Amount</th><th>Status</th></tr></thead>
+<tbody id="requestRows"></tbody>
+</table>
+</div>
+</div>
+<p id="dashboardMessage"></p>
+</section>
 </main>
+
+<script>
+// STEP 1: Enter your Supabase Project URL below
+const SUPABASE_URL = "PASTE_YOUR_PROJECT_URL";
+
+// STEP 2: Enter your Supabase Publishable Key below
+const SUPABASE_KEY = "PASTE_YOUR_PUBLISHABLE_KEY";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+function showMessage(message){
+ document.getElementById("message").textContent = message;
+}
+
+async function login(){
+ const email = document.getElementById("email").value.trim();
+ const password = document.getElementById("password").value;
+
+ if(!email || !password){
+  showMessage("Enter email and password.");
+  return;
+ }
+
+ showMessage("Logging in...");
+
+ const {data,error} = await db.auth.signInWithPassword({email,password});
+
+ if(error){
+  showMessage(error.message);
+  return;
+ }
+
+ const {data:profile,error:profileError} = await db
+  .from("profiles")
+  .select("role")
+  .eq("id",data.user.id)
+  .single();
+
+ if(profileError || !profile || profile.role !== "admin"){
+  await db.auth.signOut();
+  showMessage("Admin access only. Check your profile role.");
+  return;
+ }
+
+ document.getElementById("loginBox").classList.add("hidden");
+ document.getElementById("dashboard").classList.remove("hidden");
+ await loadDashboard();
+}
+
+async function loadDashboard(){
+ const msg = document.getElementById("dashboardMessage");
+ msg.textContent = "Loading...";
+
+ const [retailersResult,requestsResult,transactionsResult] = await Promise.all([
+  db.from("retailers").select("*"),
+  db.from("wallet_requests").select("*"),
+  db.from("transactions").select("*")
+ ]);
+
+ if(retailersResult.error || requestsResult.error || transactionsResult.error){
+  msg.textContent = "Database error: " +
+   (retailersResult.error?.message ||
+    requestsResult.error?.message ||
+    transactionsResult.error?.message);
+  return;
+ }
+
+ const retailers = retailersResult.data || [];
+ const requests = requestsResult.data || [];
+ const transactions = transactionsResult.data || [];
+
+ document.getElementById("retailerCount").textContent = retailers.length;
+ document.getElementById("requestCount").textContent = requests.length;
+ document.getElementById("transactionCount").textContent = transactions.length;
+
+ const total = retailers.reduce((sum,r)=>sum + (Number(r.balance)||0),0);
+ document.getElementById("totalBalance").textContent =
+  "₹" + total.toLocaleString("en-IN");
+
+ document.getElementById("retailerRows").innerHTML = retailers.map(r=>`
+  <tr>
+   <td>${safe(r.retailer_name)}</td>
+   <td>${safe(r.mobile)}</td>
+   <td>${safe(r.shop_name)}</td>
+   <td>₹${Number(r.balance)||0}</td>
+  </tr>
+ `).join("") || "<tr><td colspan='4'>No retailers found</td></tr>";
+
+ document.getElementById("requestRows").innerHTML = requests.map(r=>`
+  <tr>
+   <td>${safe(r.retailer_id)}</td>
+   <td>₹${Number(r.amount)||0}</td>
+   <td>${safe(r.status)}</td>
+  </tr>
+ `).join("") || "<tr><td colspan='3'>No wallet requests found</td></tr>";
+
+ msg.textContent = "Dashboard updated.";
+}
+
+function safe(value){
+ return String(value ?? "-").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
+}
+
+async function logout(){
+ await db.auth.signOut();
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("loginBox").classList.remove("hidden");
+ showMessage("Logged out.");
+}
+
+db.auth.getSession().then(async ({data})=>{
+ if(data.session){
+  const {data:profile} = await db.from("profiles")
+   .select("role").eq("id",data.session.user.id).single();
+  if(profile && profile.role === "admin"){
+   document.getElementById("loginBox").classList.add("hidden");
+   document.getElementById("dashboard").classList.remove("hidden");
+   await loadDashboard();
+  }else{
+   await db.auth.signOut();
+  }
+ }
+});
+</script>
 </body>
 </html>
