@@ -133,7 +133,7 @@ async function loadDashboard(){
  const [retailersResult,requestsResult,transactionsResult] = await Promise.all([
   db.from("retailers").select("*"),
   db.from("wallet_requests").select("*"),
-  db.from("transactions").select("*")
+  db.from("transaction").select("*")
  ]);
 
  if(retailersResult.error || requestsResult.error || transactionsResult.error){
