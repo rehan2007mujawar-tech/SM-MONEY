@@ -40,7 +40,17 @@ th,td{padding:11px;border-bottom:1px solid #ddd;text-align:left}
 <button onclick="login()">Login</button>
 <p id="message"></p>
 </section>
-
+<section id="registerBox" class="card">
+<h2>Retailer Registration</h2>
+<input id="regName" type="text" placeholder="Retailer Name">
+<input id="regMobile" type="tel" placeholder="Mobile Number">
+<input id="regShop" type="text" placeholder="Shop Name">
+<input id="regAddress" type="text" placeholder="Address">
+<input id="regEmail" type="email" placeholder="Email">
+<input id="regPassword" type="password" placeholder="Create Password">
+<button onclick="registerRetailer()">Register as Retailer</button>
+<p id="registerMessage"></p>
+</section>
 <section id="dashboard" class="hidden">
 <div class="card">
 <h2>Welcome, Admin</h2>
@@ -181,7 +191,75 @@ function safe(value){
   "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
  }[c]));
 }
+async function registerRetailer(){
+ const name = document.getElementById("regName").value.trim();
+ const mobile = document.getElementById("regMobile").value.trim();
+ const shop = document.getElementById("regShop").value.trim();
+ const address = document.getElementById("regAddress").value.trim();
+ const email = document.getElementById("regEmail").value.trim();
+ const password = document.getElementById("regPassword").value;
 
+ const msg = document.getElementById("registerMessage");
+
+ if(!name || !mobile || !shop || !address || !email || !password){
+  msg.textContent = "Please fill all details.";
+  return;
+ }
+
+ if(password.length < 6){
+  msg.textContent = "Password must be at least 6 characters.";
+  return;
+ }
+
+ msg.textContent = "Registering...";
+
+ const {data,error} = await db.auth.signUp({
+  email,
+  password
+ });
+
+ if(error){
+  msg.textContent = error.message;
+  return;
+ }
+
+ if(!data.session){
+  msg.textContent = "Please verify your email, then contact Admin to complete registration.";
+  return;
+ }
+
+ const userId = data.user.id;
+
+ const {error:profileError} = await db.from("profiles").insert({
+  id:userId,
+  full_name:name,
+  mobile:mobile,
+  email:email,
+  role:"retailer"
+ });
+
+ if(profileError){
+  msg.textContent = profileError.message;
+  return;
+ }
+
+ const {error:retailerError} = await db.from("retailers").insert({
+  user_id:userId,
+  retailers_name:name,
+  mobile:mobile,
+  shop_name:shop,
+  address:address,
+  balance:0,
+  status:"pending"
+ });
+
+ if(retailerError){
+  msg.textContent = retailerError.message;
+  return;
+ }
+
+ msg.textContent = "Registration successful! Waiting for Admin approval.";
+}
 async function logout(){
  await db.auth.signOut();
  document.getElementById("dashboard").classList.add("hidden");
