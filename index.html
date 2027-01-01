@@ -171,14 +171,20 @@ async function loadDashboard(){
  document.getElementById("totalBalance").textContent =
   "₹" + total.toLocaleString("en-IN");
 
- document.getElementById("retailerRows").innerHTML = retailers.map(r=>`
+  document.getElementById("retailerRows").innerHTML = retailers.map(r=>`
   <tr>
-   <td>${safe(r.retailer_name)}</td>
+   <td>${safe(r.retailers_name)}</td>
    <td>${safe(r.mobile)}</td>
    <td>${safe(r.shop_name)}</td>
    <td>₹${Number(r.balance)||0}</td>
+   <td>${safe(r.status)}</td>
+   <td>
+    ${r.status === "pending"
+      ? `<button onclick="approveRetailer('${r.id}')">Approve</button>`
+      : "Approved"}
+   </td>
   </tr>
- `).join("") || "<tr><td colspan='4'>No retailers found</td></tr>";
+ `).join("") || "<tr><td colspan='6'>No retailers found</td></tr>"; || "<tr><td colspan='4'>No retailers found</td></tr>";
 
  document.getElementById("requestRows").innerHTML = requests.map(r=>`
   <tr>
@@ -264,6 +270,20 @@ async function registerRetailer(){
  }
 
  msg.textContent = "Registration successful! Waiting for Admin approval.";
+}
+ async function approveRetailer(id){
+ const {error} = await db
+  .from("retailers")
+  .update({status:"active"})
+  .eq("id",id);
+
+ if(error){
+  alert("Approval failed: " + error.message);
+  return;
+ }
+
+ alert("Retailer approved successfully!");
+ await loadDashboard();
 }
 async function logout(){
  await db.auth.signOut();
