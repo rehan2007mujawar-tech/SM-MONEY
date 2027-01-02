@@ -4,344 +4,538 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SM MONEY</title>
-<script>src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
- </head>
+<style>
+  :root{
+    --bg:#0f172a; --card:#1e293b; --text:#e2e8f0; --muted:#94a3b8;
+    --accent:#22c55e; --border:#334155;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:16px; min-height:100vh;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg); color:var(--text);
+  }
+  .card{
+    background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:18px; max-width:520px; margin:0 auto 16px;
+  }
+  .wide{max-width:980px}
+  h2,h3{margin:0 0 14px}
+  h3{margin-top:20px;font-size:16px}
+  input,button{font:inherit}
+  input{
+    width:100%; padding:10px 12px; margin-bottom:10px; border-radius:8px;
+    border:1px solid var(--border); background:#0b1220; color:var(--text);
+  }
+  input:focus{outline:2px solid var(--accent); outline-offset:1px}
+  button{
+    padding:10px 16px; border:0; border-radius:8px; background:var(--accent);
+    color:#052e16; font-weight:600; cursor:pointer;
+  }
+  button.ghost{background:#334155;color:var(--text)}
+  button:disabled{opacity:.6;cursor:not-allowed}
+  .msg{min-height:20px;color:var(--muted);font-size:14px;margin:8px 0 0}
+  .hidden{display:none !important}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .between{justify-content:space-between}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+  .stat{background:#0b1220;border:1px solid var(--border);border-radius:10px;padding:12px}
+  .stat span{display:block;font-size:12px;color:var(--muted)}
+  .stat strong{font-size:20px}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px;border-bottom:1px solid var(--border);text-align:left}
+  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase}
+  .item{padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}
+  .item:last-child{border-bottom:0}
+  .badge{padding:2px 8px;border-radius:999px;font-size:12px;background:#334155}
+  .badge.active{background:#14532d;color:#86efac}
+  .badge.pending{background:#78350f;color:#fcd34d}
+  .link{background:none;border:0;padding:0;color:var(--accent);cursor:pointer;text-decoration:underline;font-weight:500}
+</style>
+</head>
 <body>
+
+<!-- ================= LOGIN ================= -->
+<section id="loginBox" class="card">
+  <h2>SM MONEY — Login</h2>
+  <input id="email" type="email" placeholder="Email" autocomplete="username">
+  <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+  <button onclick="login()">Login</button>
+  <p id="message" class="msg"></p>
+  <p class="msg">New retailer?
+    <button class="link" onclick="showRegister()">Register here</button>
+  </p></
+section>
+
+<!-- ================= REGISTRATION ================= -->
+<section id="registerBox" class="card hidden">
+  <h2>Retailer Registration</h2>
+  <input id="regName" placeholder="Full name">
+  <input id="regMobile" placeholder="Mobile number">
+  <input id="regShop" placeholder="Shop name">
+  <input id="regAddress" placeholder="Address">
+  <input id="regEmail" type="email" placeholder="Email">
+  <input id="regPassword" type="password" placeholder="Password (min 6 characters)">
+  <div class="row">
+    <button onclick="registerRetailer()">Register</button>
+    <button class="ghost" onclick="showLogin()">Back to Login</button>
+  </div>
+  <p id="registerMessage" class="msg"></p></
+section>
+
+<!-- ================= ADMIN DASHBOARD ================= -->
+<section id="dashboard" class="card wide hidden">
+  <div class="row between">
+    <h2>Admin Dashboard</h2>
+    <div class="row">
+      <button class="ghost" onclick="loadDashboard()">Refresh</button>
+      <button class="ghost" onclick="logout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span>Retailers</span><strong id="retailerCount">0</strong></div>
+    <div class="stat"><span>Requests</span><strong id="requestCount">0</strong></div>
+    <div class="stat"><span>Transactions</span><strong id="transactionCount">0</strong></div>
+    <div class="stat"><span>Total Balance</span><strong id="totalBalance">₹0</strong></div>
+  </div>
+
+  <p id="dashboardMessage" class="msg"></p>
+
+  <h3>Retailers</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Name</th><th>Mobile</th><th>Shop</th><th>Balance</th><th>Status</th><th>Action</th></tr>
+      </thead>
+      <tbody id="retailerRows"></tbody>
+    </table>
+  </div>
+
+  <h3>Wallet Requests</h3>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Retailer</th><th>Amount</th><th>Status</th></tr></thead>
+      <tbody id="requestRows"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ================= RETAILER DASHBOARD ================= -->
+<section id="retailerDashboard" class="card hidden">
+  <div class="row between">
+    <h2>Retailer Dashboard</h2>
+    <button class="ghost" onclick="logout()">Logout</button>
+  </div>
+
+  <p>Welcome, <strong id="retailerName">-</strong></p>
+  <p>Balance: <strong id="retailerBalance">₹0</strong></p>
+
+  <h3>Request Wallet Top-up</h3>
+  <input id="walletAmount" type="number" min="1" placeholder="Amount">
+  <button onclick="requestWallet()">Submit Request</button>
+  <p id="walletMessage" class="msg"></p>
+
+  <h3>My Requests</h3>
+  <div id="myRequests"></div>
+
+  <h3>My Transactions</h3>
+  <div id="myTransactions"></div>
+</section>
+
+<!-- ================= SUPABASE LIBRARY (FIXED) ================= -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<!-- ================= APP CODE ================= -->
 <script>
-// SUPABASE CONNECTION
+// ---------- CONNECTION ----------
 const SUPABASE_URL = "https://jiwhkjgamamxwpzgqhps.supabase.co";
 const SUPABASE_KEY = "sb_publishable_rKm_E-yD9RSC8EiSIBSKOg_8NpFfyTk";
 
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-// MESSAGE
-function showMessage(message){
- document.getElementById("message").textContent = message;
+let db = null;
+if (window.supabase && typeof window.supabase.createClient === "function") {
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+} else {
+  console.error("Supabase library load nahi hui.");
 }
 
-// LOGIN
+// ---------- HELPERS ----------
+function el(id){ return document.getElementById(id); }
+
+function setText(id, text){
+  const node = el(id);
+  if (node) node.textContent = text;
+}
+
+function show(id){ const n = el(id); if (n) n.classList.remove("hidden"); }
+function hide(id){ const n = el(id); if (n) n.classList.add("hidden"); }
+
+function hideAll(){
+  ["loginBox","registerBox","dashboard","retailerDashboard"].forEach(hide);
+}
+
+function showMessage(message){ setText("message", message); }
+
+function safe(value){
+  return String(value ?? "-").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  }[c]));
+}
+
+function money(value){
+  return "₹" + (Number(value) || 0).toLocaleString("en-IN");
+}
+
+function requireDb(){
+  if (!db){
+    showMessage("Supabase load nahi hua. Page reload karo.");
+    return false;
+  }
+  return true;
+}
+
+// ---------- UI SWITCH ----------
+function showRegister(){
+  hide("loginBox");
+  show("registerBox");
+  setText("registerMessage", "");
+}
+
+function showLogin(){
+  hide("registerBox");
+  show("loginBox");
+  showMessage("");
+}
+
+// ---------- LOGIN ----------
 async function login(){
- const email = document.getElementById("email").value.trim();
- const password = document.getElementById("password").value;
+  if (!requireDb()) return;
 
- if(!email || !password){
-  showMessage("Enter email and password.");
-  return;
- }
+  const email = el("email").value.trim();
+  const password = el("password").value;
 
- showMessage("Logging in...");
-
- const {data,error} = await db.auth.signInWithPassword({email,password});
-
- if(error){
-  showMessage(error.message);
-  return;
- }
-
- const userId = data.user.id;
-
- const {data:profile,error:profileError} = await db
-  .from("profiles").select("*").eq("id",userId).single();
-
- if(profileError || !profile){
-  await db.auth.signOut();
-  showMessage("Profile not found.");
-  return;
- }
-
- document.getElementById("loginBox").classList.add("hidden");
-
- if(profile.role === "admin"){
-  document.getElementById("dashboard").classList.remove("hidden");
-  await loadDashboard();
-  return;
- }
-
- if(profile.role === "retailer"){
-  const {data:retailer,error:retailerError} = await db
-   .from("retailers").select("*").eq("user_id",userId).single();
-
-  if(retailerError || !retailer || retailer.status !== "active"){
-   await db.auth.signOut();
-   document.getElementById("loginBox").classList.remove("hidden");
-   showMessage("Retailer account not approved or not found.");
-   return;
+  if (!email || !password){
+    showMessage("Enter email and password.");
+    return;
   }
 
-  document.getElementById("retailerDashboard").classList.remove("hidden");
-  await loadRetailerDashboard();
-  return;
- }
+  showMessage("Logging in...");
 
- await db.auth.signOut();
- document.getElementById("loginBox").classList.remove("hidden");
- showMessage("Invalid user role.");
+  const { data, error } = await db.auth.signInWithPassword({ email, password });
+
+  if (error){
+    showMessage(error.message);
+    return;
+  }
+
+  await routeUser(data.user.id);
 }
 
-// ADMIN DASHBOARD
+// ---------- ROLE ROUTING ----------
+async function routeUser(userId){
+  const { data: profile, error: profileError } = await db
+    .from("profiles").select("*").eq("id", userId).maybeSingle();
+
+  if (profileError || !profile){
+    await db.auth.signOut();
+    hideAll(); show("loginBox");
+    showMessage("Profile not found.");
+    return;
+  }
+
+  if (profile.role === "admin"){
+    hideAll(); show("dashboard");
+    await loadDashboard();
+    return;
+  }
+
+  if (profile.role === "retailer"){
+    const { data: retailer, error: retailerError } = await db
+      .from("retailers").select("*").eq("user_id", userId).maybeSingle();
+
+    if (retailerError || !retailer || retailer.status !== "active"){
+      await db.auth.signOut();
+      hideAll(); show("loginBox");
+      showMessage("Retailer account not approved or not found.");
+      return;
+    }
+
+    hideAll(); show("retailerDashboard");
+    await loadRetailerDashboard();
+    return;
+  }
+
+  await db.auth.signOut();
+  hideAll(); show("loginBox");
+  showMessage("Invalid user role.");
+}
+
+// ---------- ADMIN DASHBOARD ----------
 async function loadDashboard(){
- const msg = document.getElementById("dashboardMessage");
- msg.textContent = "Loading...";
+  if (!requireDb()) return;
 
- const [retailersResult,requestsResult,transactionsResult] = await Promise.all([
-  db.from("retailers").select("*"),
-  db.from("wallet_requests").select("*"),
-  db.from("transaction").select("*")
- ]);
+  const msg = el("dashboardMessage");
+  if (msg) msg.textContent = "Loading...";
 
- if(retailersResult.error || requestsResult.error || transactionsResult.error){
-  msg.textContent = "Database error";
-  return;
- }
+  const [retailersResult, requestsResult, transactionsResult] = await Promise.all([
+    db.from("retailers").select("*"),
+    db.from("wallet_requests").select("*"),
+    db.from("transaction").select("*")
+  ]);
 
- const retailers = retailersResult.data || [];
- const requests = requestsResult.data || [];
- const transactions = transactionsResult.data || [];
+  if (retailersResult.error || requestsResult.error || transactionsResult.error){
+    const err = retailersResult.error || requestsResult.error || transactionsResult.error;
+    if (msg) msg.textContent = "Database error: " + err.message;
+    return;
+  }
 
- document.getElementById("retailerCount").textContent = retailers.length;
- document.getElementById("requestCount").textContent = requests.length;
- document.getElementById("transactionCount").textContent = transactions.length;
+  const retailers     = retailersResult.data || [];
+  const requests      = requestsResult.data || [];
+  const transactions  = transactionsResult.data || [];
 
- const total = retailers.reduce((sum,r)=>sum + (Number(r.balance)||0),0);
+  setText("retailerCount", retailers.length);
+  setText("requestCount", requests.length);
+  setText("transactionCount", transactions.length);
 
- document.getElementById("totalBalance").textContent =
-  "₹" + total.toLocaleString("en-IN");
+  const total = retailers.reduce((sum, r) => sum + (Number(r.balance) || 0), 0);
+  setText("totalBalance", money(total));
 
- document.getElementById("retailerRows").innerHTML = retailers.map(r=>`
-  <tr>
-   <td>${safe(r.retailers_name)}</td>
-   <td>${safe(r.mobile)}</td>
-   <td>${safe(r.shop_name)}</td>
-   <td>₹${Number(r.balance)||0}</td>
-   <td>${safe(r.status)}</td>
-   <td>${r.status === "pending" ? `<button onclick="approveRetailer('${r.id}')">Approve</button>` : "Approved"}</td>
-  </tr>
- `).join("");
+  const retailerMap = new Map(retailers.map(r => [r.id, r]));
 
- document.getElementById("requestRows").innerHTML = requests.map(r=>`
-  <tr>
-   <td>${safe(r.retailer_id)}</td>
-   <td>₹${Number(r.amount)||0}</td>
-   <td>${safe(r.status)}</td>
-  </tr>
- `).join("");
+  const retailerRows = el("retailerRows");
+  if (retailerRows){
+    retailerRows.innerHTML = retailers.length
+      ? retailers.map(r => `
+          <tr>
+            <td>${safe(r.retailers_name)}</td>
+            <td>${safe(r.mobile)}</td>
+            <td>${safe(r.shop_name)}</td>
+            <td>${money(r.balance)}</td>
+            <td><span class="badge ${safe(r.status)}">${safe(r.status)}</span></td>
+            <td>${r.status === "pending"
+                  ? `<button onclick="approveRetailer('${safe(r.id)}')">Approve</button>`
+                  : "—"}</td>
+          </tr>`).join("")
+      : `<tr><td colspan="6">No retailers found.</td></tr>`;
+  }
 
- msg.textContent = "Dashboard updated.";
+  const requestRows = el("requestRows");
+  if (requestRows){
+    requestRows.innerHTML = requests.length
+      ? requests.map(r => {
+          const retailer = retailerMap.get(r.retailer_id);
+          return `
+            <tr>
+              <td>${safe(retailer ? retailer.retailers_name : r.retailer_id)}</td>
+              <td>${money(r.amount)}</td>
+              <td><span class="badge ${safe(r.status)}">${safe(r.status)}</span></td>
+            </tr>`;
+        }).join("")
+      : `<tr><td colspan="3">No requests found.</td></tr>`;
+  }
+
+  if (msg) msg.textContent = "Dashboard updated.";
 }
 
-// RETAILER DASHBOARD
+// ---------- RETAILER DASHBOARD ----------
 async function loadRetailerDashboard(){
- const {data:{user}} = await db.auth.getUser();
- if(!user) return;
+  if (!requireDb()) return;
 
- const {data:retailer,error} = await db
-  .from("retailers").select("*").eq("user_id",user.id).single();
+  const { data: { user } } = await db.auth.getUser();
+  if (!user) return;
 
- if(error || !retailer) return;
+  const { data: retailer, error } = await db
+    .from("retailers").select("*").eq("user_id", user.id).maybeSingle();
 
- document.getElementById("retailerName").textContent = retailer.retailers_name;
- document.getElementById("retailerBalance").textContent =
-  "₹" + (Number(retailer.balance)||0);
+  if (error || !retailer) return;
 
- const {data:requests} = await db
-  .from("wallet_requests").select("*").eq("retailer_id",retailer.id);
+  setText("retailerName", retailer.retailers_name || "-");
+  setText("retailerBalance", money(retailer.balance));
 
- document.getElementById("myRequests").innerHTML =
-  (requests || []).map(r=>`
-   <p>Amount: ₹${Number(r.amount)||0} | Status: ${safe(r.status)}</p>
-  `).join("") || "No requests found.";
+  const { data: requests } = await db
+    .from("wallet_requests").select("*").eq("retailer_id", retailer.id);
 
- const {data:transactions} = await db
-  .from("transaction").select("*").eq("retailer_id",retailer.id);
+  const reqBox = el("myRequests");
+  if (reqBox){
+    reqBox.innerHTML = (requests && requests.length)
+      ? requests.map(r =>
+          `<div class="item">Amount: ${money(r.amount)} | Status: ${safe(r.status)}</div>`
+        ).join("")
+      : `<div class="item">No requests found.</div>`;
+  }
 
- document.getElementById("myTransactions").innerHTML =
-  (transactions || []).map(t=>`
-   <p>Amount: ₹${Number(t.amount)||0}</p>
-  `).join("") || "No transactions found.";
+  const { data: transactions } = await db
+    .from("transaction").select("*").eq("retailer_id", retailer.id);
+
+  const txBox = el("myTransactions");
+  if (txBox){
+    txBox.innerHTML = (transactions && transactions.length)
+      ? transactions.map(t =>
+          `<div class="item">Amount: ${money(t.amount)}</div>`
+        ).join("")
+      : `<div class="item">No transactions found.</div>`;
+  }
 }
 
-// WALLET REQUEST
+// ---------- WALLET REQUEST ----------
 async function requestWallet(){
- const amount = Number(document.getElementById("walletAmount").value);
- const msg = document.getElementById("walletMessage");
+  if (!requireDb()) return;
 
- if(!amount || amount <= 0){
-  msg.textContent = "Enter a valid amount.";
-  return;
- }
+  const amount = Number(el("walletAmount").value);
+  const msg = el("walletMessage");
 
- const {data:{user}} = await db.auth.getUser();
- if(!user){
-  msg.textContent = "Please login again.";
-  return;
- }
+  if (!amount || amount <= 0){
+    if (msg) msg.textContent = "Enter a valid amount.";
+    return;
+  }
 
- const {data:retailer,error} = await db
-  .from("retailers").select("id").eq("user_id",user.id).single();
+  const { data: { user } } = await db.auth.getUser();
+  if (!user){
+    if (msg) msg.textContent = "Please login again.";
+    return;
+  }
 
- if(error || !retailer){
-  msg.textContent = "Retailer not found.";
-  return;
- }
+  const { data: retailer, error } = await db
+    .from("retailers").select("id").eq("user_id", user.id).maybeSingle();
 
- const {error:requestError} = await db
-  .from("wallet_requests")
-  .insert({
-   retailer_id:retailer.id,
-   amount:amount,
-   status:"pending"
+  if (error || !retailer){
+    if (msg) msg.textContent = "Retailer not found.";
+    return;
+  }
+
+  const { error: requestError } = await db
+    .from("wallet_requests")
+    .insert({ retailer_id: retailer.id, amount: amount, status: "pending" });
+
+  if (requestError){
+    if (msg) msg.textContent = requestError.message;
+    return;
+  }
+
+  if (msg) msg.textContent = "Wallet request submitted!";
+  el("walletAmount").value = "";
+  await loadRetailerDashboard();
+}
+
+// ---------- RETAILER REGISTRATION ----------
+async function registerRetailer(){
+  if (!requireDb()) return;
+
+  const name     = el("regName").value.trim();
+  const mobile   = el("regMobile").value.trim();
+  const shop     = el("regShop").value.trim();
+  const address  = el("regAddress").value.trim();
+  const email    = el("regEmail").value.trim();
+  const password = el("regPassword").value;
+  const msg      = el("registerMessage");
+
+  if (!name || !mobile || !shop || !address || !email || !password){
+    if (msg) msg.textContent = "Please fill all details.";
+    return;
+  }
+
+  if (password.length < 6){
+    if (msg) msg.textContent = "Password must be at least 6 characters.";
+    return;
+  }
+
+  if (msg) msg.textContent = "Registering...";
+
+  const { data, error } = await db.auth.signUp({ email, password });
+
+  if (error){
+    if (msg) msg.textContent = error.message;
+    return;
+  }
+
+  if (!data.session){
+    if (msg) msg.textContent = "Please verify your email, then contact Admin.";
+    return;
+  }
+
+  const userId = data.user.id;
+
+  const { error: profileError } = await db.from("profiles").insert({
+    id: userId,
+    full_name: name,
+    mobile: mobile,
+    email: email,
+    role: "retailer"
   });
 
- if(requestError){
-  msg.textContent = requestError.message;
-  return;
- }
-
- msg.textContent = "Wallet request submitted!";
- document.getElementById("walletAmount").value = "";
- await loadRetailerDashboard();
-}
-
-// RETAILER REGISTRATION
-async function registerRetailer(){
- const name = document.getElementById("regName").value.trim();
- const mobile = document.getElementById("regMobile").value.trim();
- const shop = document.getElementById("regShop").value.trim();
- const address = document.getElementById("regAddress").value.trim();
- const email = document.getElementById("regEmail").value.trim();
- const password = document.getElementById("regPassword").value;
- const msg = document.getElementById("registerMessage");
-
- if(!name || !mobile || !shop || !address || !email || !password){
-  msg.textContent = "Please fill all details.";
-  return;
- }
-
- if(password.length < 6){
-  msg.textContent = "Password must be at least 6 characters.";
-  return;
- }
-
- msg.textContent = "Registering...";
-
- const {data,error} = await db.auth.signUp({email,password});
-
- if(error){
-  msg.textContent = error.message;
-  return;
- }
-
- if(!data.session){
-  msg.textContent = "Please verify your email, then contact Admin.";
-  return;
- }
-
- const userId = data.user.id;
-
- const {error:profileError} = await db.from("profiles").insert({
-  id:userId,
-  full_name:name,
-  mobile:mobile,
-  email:email,
-  role:"retailer"
- });
-
- if(profileError){
-  msg.textContent = profileError.message;
-  return;
- }
-
- const {error:retailerError} = await db.from("retailers").insert({
-  user_id:userId,
-  retailers_name:name,
-  mobile:mobile,
-  shop_name:shop,
-  address:address,
-  balance:0,
-  status:"pending"
- });
-
- if(retailerError){
-  msg.textContent = retailerError.message;
-  return;
- }
-
- msg.textContent = "Registration successful! Waiting for Admin approval.";
-}
-
-// APPROVE RETAILER
-async function approveRetailer(id){
- const {error} = await db
-  .from("retailers")
-  .update({status:"active"})
-  .eq("id",id);
-
- if(error){
-  alert("Approval failed: " + error.message);
-  return;
- }
-
- alert("Retailer approved successfully!");
- await loadDashboard();
-}
-
-// LOGOUT
-async function logout(){
- await db.auth.signOut();
-
- document.getElementById("dashboard").classList.add("hidden");
- document.getElementById("retailerDashboard").classList.add("hidden");
- document.getElementById("loginBox").classList.remove("hidden");
-
- showMessage("Logged out successfully.");
-}
-
-// SAFE TEXT
-function safe(value){
- return String(value ?? "-").replace(/[&<>"']/g,c=>({
-  "&":"&amp;",
-  "<":"&lt;",
-  ">":"&gt;",
-  '"':"&quot;",
-  "'":"&#39;"
- }[c]));
-}
-
-// RESTORE LOGIN SESSION
-db.auth.getSession().then(async ({data})=>{
- if(!data.session) return;
-
- const userId = data.session.user.id;
-
- const {data:profile} = await db
-  .from("profiles").select("role").eq("id",userId).single();
-
- if(profile && profile.role === "admin"){
-  document.getElementById("loginBox").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
-  await loadDashboard();
- }else if(profile && profile.role === "retailer"){
-  const {data:retailer} = await db
-   .from("retailers").select("status").eq("user_id",userId).single();
-
-  if(retailer && retailer.status === "active"){
-   document.getElementById("loginBox").classList.add("hidden");
-   document.getElementById("retailerDashboard").classList.remove("hidden");
-   await loadRetailerDashboard();
-  }else{
-   await db.auth.signOut();
+  if (profileError){
+    if (msg) msg.textContent = profileError.message;
+    return;
   }
- }else{
+
+  const { error: retailerError } = await db.from("retailers").insert({
+    user_id: userId,
+    retailers_name: name,
+    mobile: mobile,
+    shop_name: shop,
+    address: address,
+    balance: 0,
+    status: "pending"
+  });
+
+  if (retailerError){
+    if (msg) msg.textContent = retailerError.message;
+    return;
+  }
+
+  if (msg) msg.textContent = "Registration successful! Waiting for Admin approval.";
+
+  // form clear
+  ["regName","regMobile","regShop","regAddress","regEmail","regPassword"]
+    .forEach(id => { const n = el(id); if (n) n.value = ""; });
+
   await db.auth.signOut();
- }
-});
+  setTimeout(showLogin, 1500);
+}
+
+// ---------- APPROVE RETAILER ----------
+async function approveRetailer(id){
+  if (!requireDb()) return;
+
+  const { error } = await db
+    .from("retailers")
+    .update({ status: "active" })
+    .eq("id", id);
+
+  if (error){
+    alert("Approval failed: " + error.message);
+    return;
+  }
+
+  alert("Retailer approved successfully!");
+  await loadDashboard();
+}
+
+// ---------- LOGOUT ----------
+async function logout(){
+  if (db) await db.auth.signOut();
+
+  hideAll();
+  show("loginBox");
+  showMessage("Logged out successfully.");
+}
+
+// ---------- RESTORE SESSION ----------
+(async function restoreSession(){
+  if (!db){
+    showMessage("Supabase load nahi hua. Page reload karo.");
+    return;
+  }
+
+  try {
+    const { data } = await db.auth.getSession();
+    if (!data.session) return;
+    await routeUser(data.session.user.id);
+  } catch (e){
+    console.error("Session restore error:", e);
+  }
+})();
 </script>
- <section id="loginBox">
-<h2>SM MONEY - Login</h2>
-<input id="email" type="email" placeholder="Email">
-<input id="password" type="password" placeholder="Password">
-<button onclick="login()">Login</button>
-<p id="message"></p>
-</section>
-</body>
-</html>
+</body></
+html>
