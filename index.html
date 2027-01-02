@@ -445,6 +445,17 @@ async function registerRetailer(){
  await loadDashboard();
 }
 async function logout(){
+
+ await db.auth.signOut();
+
+ document.getElementById("dashboard").classList.add("hidden");
+
+ document.getElementById("retailerDashboard").classList.add("hidden");
+
+ document.getElementById("loginBox").classList.remove("hidden");
+
+ showMessage("Logged out successfully.");
+}
  await db.auth.signOut();
  document.getElementById("dashboard").classList.add("hidden");
  document.getElementById("loginBox").classList.remove("hidden");
