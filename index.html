@@ -228,44 +228,6 @@ const transactions = transactionsResult.data || [];
   return;
  }
 
- await db.auth.signOut();
- document.getElementById("loginBox").classList.remove("hidden");
- showMessage("Invalid user role.");
-}
- const email = document.getElementById("email").value.trim();
- const password = document.getElementById("password").value;
-
- if(!email || !password){
-  showMessage("Enter email and password.");
-  return;
- }
-
- showMessage("Logging in...");
-
- const {data,error} = await db.auth.signInWithPassword({email,password});
-
- if(error){
-  showMessage(error.message);
-  return;
- }
-
- const {data:profile,error:profileError} = await db
-  .from("profiles")
-  .select("role")
-  .eq("id",data.user.id)
-  .single();
-
- if(profileError || !profile || profile.role !== "admin"){
-  await db.auth.signOut();
-  showMessage("Admin access only. Check your profile role.");
-  return;
- }
-
- document.getElementById("loginBox").classList.add("hidden");
- document.getElementById("dashboard").classList.remove("hidden");
- await loadDashboard();
-}
-
 async function loadDashboard(){
 
 }
