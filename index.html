@@ -209,25 +209,6 @@ const transactions = transactionsResult.data || [];
    .eq("user_id",userId)
    .single();
 
-  if(retailerError || !retailer){
-   await db.auth.signOut();
-   document.getElementById("loginBox").classList.remove("hidden");
-   showMessage("Retailer details not found.");
-   return;
-  }
-
-  if(retailer.status !== "active"){
-   await db.auth.signOut();
-   document.getElementById("loginBox").classList.remove("hidden");
-   showMessage("Your account is waiting for Admin approval.");
-   return;
-  }
-
-  document.getElementById("retailerDashboard").classList.remove("hidden");
-  await loadRetailerDashboard();
-  return;
- }
-
 async function loadDashboard(){
 
 }
