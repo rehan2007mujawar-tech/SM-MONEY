@@ -461,17 +461,50 @@ async function logout(){
  document.getElementById("loginBox").classList.remove("hidden");
  showMessage("Logged out.");
 }
-
 db.auth.getSession().then(async ({data})=>{
+
  if(data.session){
-  const {data:profile} = await db.from("profiles")
-   .select("role").eq("id",data.session.user.id).single();
+
+  const userId = data.session.user.id;
+
+  const {data:profile} = await db
+   .from("profiles")
+   .select("role")
+   .eq("id",userId)
+   .single();
+
   if(profile && profile.role === "admin"){
+
    document.getElementById("loginBox").classList.add("hidden");
    document.getElementById("dashboard").classList.remove("hidden");
+
    await loadDashboard();
+
+  }else if(profile && profile.role === "retailer"){
+
+   const {data:retailer} = await db
+    .from("retailers")
+    .select("status")
+    .eq("user_id",userId)
+    .single();
+
+   if(retailer && retailer.status === "active"){
+
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("retailerDashboard").classList.remove("hidden");
+
+    await loadRetailerDashboard();
+
+   }else{
+
+    await db.auth.signOut();
+
+   }
+
   }else{
+
    await db.auth.signOut();
+
   }
  }
 });
