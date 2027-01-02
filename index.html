@@ -209,6 +209,7 @@ function showLogin(){
 }
 
 // ---------- LOGIN ----------
+
 async function login(){
   if (!requireDb()) return;
 
@@ -222,15 +223,30 @@ async function login(){
 
   showMessage("Logging in...");
 
-  const { data, error } = await db.auth.signInWithPassword({ email, password });
+  try {
+    const { data, error } = await db.auth.signInWithPassword({
+      email,
+      password
+    });
 
-  if (error){
-    showMessage(error.message);
-    return;
+    if (error){
+      showMessage("Login error: " + error.message);
+      return;
+    }
+
+    showMessage("Login successful. Loading dashboard...");
+
+    await routeUser(data.user.id);
+
+  } catch (err) {
+    console.error(err);
+    showMessage("Error: " + err.message);
+    hide("dashboard");
+    hide("retailerDashboard");
+    show("loginBox");
   }
-
-  await routeUser(data.user.id);
 }
+
 
 // ---------- ROLE ROUTING ----------
 async function routeUser(userId){
