@@ -520,22 +520,6 @@ async function logout(){
   show("loginBox");
   showMessage("Logged out successfully.");
 }
-
-// ---------- RESTORE SESSION ----------
-(async function restoreSession(){
-  if (!db){
-    showMessage("Supabase load nahi hua. Page reload karo.");
-    return;
-  }
-
-  try {
-    const { data } = await db.auth.getSession();
-    if (!data.session) return;
-    await routeUser(data.session.user.id);
-  } catch (e){
-    console.error("Session restore error:", e);
-  }
-})();
 </script>
 </body>
 </html> 
