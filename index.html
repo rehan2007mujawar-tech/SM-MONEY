@@ -208,17 +208,7 @@ const transactions = transactionsResult.data || [];
    .select("*")
    .eq("user_id",userId)
    .single();
-
 async function loadDashboard(){
-
-}
-
-async function loadRetailerDashboard(){
-
-}
-
-async function requestWallet(){
-
  const msg = document.getElementById("dashboardMessage");
  msg.textContent = "Loading...";
 
