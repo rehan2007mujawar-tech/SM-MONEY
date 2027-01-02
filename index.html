@@ -174,9 +174,11 @@ showMessage("Invalid user role.");
 }
 
 async function loadDashboard(){
- const {data,error} = await db.auth.signInWithPassword({
-  email,
-  password
+ const [retailersResult,requestsResult,transactionsResult] = await Promise.all([
+  db.from("retailers").select("*"),
+  db.from("wallet_requests").select("*"),
+  db.from("transaction").select("*")
+ ]);
  });
 
  if(error){
