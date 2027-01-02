@@ -496,6 +496,30 @@ db.auth.getSession().then(async ({data})=>{
   }
  }
 });
+  function safe(value){
+   async function approveRetailer(id){
+
+ const {error} = await db
+  .from("retailers")
+  .update({status:"active"})
+  .eq("id",id);
+
+ if(error){
+  alert(error.message);
+  return;
+ }
+
+ alert("Retailer approved!");
+ await loadDashboard();
+}
+ return String(value ?? "-").replace(/[&<>"']/g,c=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[c]));
+}
 </script>
 </body>
 </html>
