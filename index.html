@@ -501,6 +501,7 @@ db.auth.getSession().then(async ({data})=>{
  alert("Retailer approved!");
  await loadDashboard();
 }
+function safe(value){
  return String(value ?? "-").replace(/[&<>"']/g,c=>({
   "&":"&amp;",
   "<":"&lt;",
