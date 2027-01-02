@@ -180,20 +180,14 @@ async function loadDashboard(){
   db.from("transaction").select("*")
  ]);
 
- if(error){
-  showMessage(error.message);
-  return;
- }
+if(retailersResult.error || requestsResult.error || transactionsResult.error){
+ alert("Dashboard data load failed.");
+ return;
+}
 
- const userId = data.user.id;
-
- const {data:profile,error:profileError} = await db
-  .from("profiles")
-  .select("*")
-  .eq("id",userId)
-  .single();
-
- if(profileError || !profile){
+const retailers = retailersResult.data || [];
+const requests = requestsResult.data || [];
+const transactions = transactionsResult.data || [];
   await db.auth.signOut();
   showMessage("Profile not found.");
   return;
