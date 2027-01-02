@@ -216,6 +216,50 @@ async function login(){
 }
 
 async function loadDashboard(){
+ async function loadRetailerDashboard(){
+
+ const {data:{user}} = await db.auth.getUser();
+
+ if(!user) return;
+
+ const {data:retailer,error} = await db
+  .from("retailers")
+  .select("*")
+  .eq("user_id",user.id)
+  .single();
+
+ if(error || !retailer){
+  alert("Retailer details not found.");
+  return;
+ }
+
+ document.getElementById("retailerName").textContent =
+  retailer.retailers_name;
+
+ document.getElementById("retailerBalance").textContent =
+  "₹" + (Number(retailer.balance) || 0);
+
+ const {data:requests} = await db
+  .from("wallet_requests")
+  .select("*")
+  .eq("retailer_id",retailer.id);
+
+ document.getElementById("myRequests").innerHTML =
+  (requests || []).map(r => `
+   <p>Amount: ₹${Number(r.amount) || 0}
+   | Status: ${safe(r.status)}</p>
+  `).join("") || "No requests found.";
+
+ const {data:transactions} = await db
+  .from("transaction")
+  .select("*")
+  .eq("retailer_id",retailer.id);
+
+ document.getElementById("myTransactions").innerHTML =
+  (transactions || []).map(t => `
+   <p>Amount: ₹${Number(t.amount) || 0}</p>
+  `).join("") || "No transactions found.";
+}
  const msg = document.getElementById("dashboardMessage");
  msg.textContent = "Loading...";
 
