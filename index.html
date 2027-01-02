@@ -106,7 +106,7 @@ function showMessage(message){
  document.getElementById("message").textContent = message;
 }
 
-async function login(){
+ async function login(){
 
  const email = document.getElementById("email").value.trim();
  const password = document.getElementById("password").value;
@@ -114,6 +114,64 @@ async function login(){
  if(!email || !password){
   showMessage("Enter email and password.");
   return;
+ }
+
+ showMessage("Logging in...");
+
+ const {data,error} = await db.auth.signInWithPassword({
+  email,password
+ });
+
+ if(error){
+  showMessage(error.message);
+  return;
+ }
+
+ const userId = data.user.id;
+
+ const {data:profile,error:profileError} = await db
+  .from("profiles")
+  .select("*")
+  .eq("id",userId)
+  .single();
+
+ if(profileError || !profile){
+  await db.auth.signOut();
+  showMessage("Profile not found.");
+  return;
+ }
+
+ if(profile.role === "admin"){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  await loadDashboard();
+  return;
+ }
+
+ if(profile.role === "retailer"){
+
+  const {data:retailer,error:retailerError} = await db
+   .from("retailers")
+   .select("*")
+   .eq("user_id",userId)
+   .single();
+
+  if(retailerError || !retailer || retailer.status !== "active"){
+   await db.auth.signOut();
+   showMessage("Retailer account not approved or not found.");
+   return;
+  }
+
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("retailerDashboard").classList.remove("hidden");
+
+  await loadRetailerDashboard();
+  return;
+ }
+
+ await db.auth.signOut();
+ showMessage("Invalid user role.");
+}
  }
 
  showMessage("Logging in...");
