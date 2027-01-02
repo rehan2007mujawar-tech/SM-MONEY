@@ -217,6 +217,47 @@ async function login(){
 
 async function loadDashboard(){
  async function loadRetailerDashboard(){
+  async function requestWallet(){
+
+ const amount = Number(document.getElementById("walletAmount").value);
+ const msg = document.getElementById("walletMessage");
+
+ if(!amount || amount <= 0){
+  msg.textContent = "Enter a valid amount.";
+  return;
+ }
+
+ const {data:{user}} = await db.auth.getUser();
+
+ const {data:retailer,error} = await db
+  .from("retailers")
+  .select("id")
+  .eq("user_id",user.id)
+  .single();
+
+ if(error || !retailer){
+  msg.textContent = "Retailer not found.";
+  return;
+ }
+
+ const {error:requestError} = await db
+  .from("wallet_requests")
+  .insert({
+   retailer_id:retailer.id,
+   amount:amount,
+   status:"pending"
+  });
+
+ if(requestError){
+  msg.textContent = requestError.message;
+  return;
+ }
+
+ msg.textContent = "Wallet request submitted!";
+ document.getElementById("walletAmount").value = "";
+
+ await loadRetailerDashboard();
+}
 
  const {data:{user}} = await db.auth.getUser();
 
