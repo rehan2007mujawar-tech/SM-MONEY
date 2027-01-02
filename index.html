@@ -169,13 +169,11 @@ function showMessage(message){
   return;
  }
 
- await db.auth.signOut();
- showMessage("Invalid user role.");
+await db.auth.signOut();
+showMessage("Invalid user role.");
 }
- }
 
- showMessage("Logging in...");
-
+async function loadDashboard(){
  const {data,error} = await db.auth.signInWithPassword({
   email,
   password
