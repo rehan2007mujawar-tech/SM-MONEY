@@ -179,7 +179,6 @@ async function loadDashboard(){
   db.from("wallet_requests").select("*"),
   db.from("transaction").select("*")
  ]);
- });
 
  if(error){
   showMessage(error.message);
