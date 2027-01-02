@@ -5,109 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SM MONEY</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<style>
-*{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#eef2f7;color:#172554}
-header{background:#102a56;color:white;padding:20px;text-align:center}
-main{max-width:950px;margin:25px auto;padding:15px}
-.card{background:white;padding:20px;border-radius:14px;margin-bottom:18px;box-shadow:0 3px 12px #0001}
-input,button{width:100%;padding:13px;margin:8px 0;border-radius:8px;font-size:16px}
-input{border:1px solid #cbd5e1}
-button{background:#087ff5;color:white;border:0;font-weight:bold;cursor:pointer}
-button.logout{background:#dc2626}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.stat{background:#eaf3ff;padding:16px;border-radius:10px}
-.stat h2{margin:8px 0}
-table{width:100%;border-collapse:collapse;min-width:500px}
-th,td{padding:11px;border-bottom:1px solid #ddd;text-align:left}
-.tablewrap{overflow-x:auto}
-.hidden{display:none}
-#message{color:#dc2626}
-</style>
-</head>
-<body>
-
-<header>
-<h1>SM MONEY</h1>
-<p>Admin Management Dashboard</p>
-</header>
-
-<main>
-<section id="loginBox" class="card">
-<h2>Admin Login</h2>
-<input id="email" type="email" placeholder="Admin Email">
-<input id="password" type="password" placeholder="Password">
-<button onclick="login()">Login</button>
-<p id="message"></p>
-</section>
-<section id="registerBox" class="card">
-<h2>Retailer Registration</h2>
-<input id="regName" type="text" placeholder="Retailer Name">
-<input id="regMobile" type="tel" placeholder="Mobile Number">
-<input id="regShop" type="text" placeholder="Shop Name">
-<input id="regAddress" type="text" placeholder="Address">
-<input id="regEmail" type="email" placeholder="Email">
-<input id="regPassword" type="password" placeholder="Create Password">
-<button onclick="registerRetailer()">Register as Retailer</button>
-<p id="registerMessage"></p>
-</section>
-<section id="dashboard" class="hidden">
-<div class="card">
-<h2>Welcome, Admin</h2>
-<button onclick="loadDashboard()">Refresh Dashboard</button>
-<button class="logout" onclick="logout()">Logout</button>
-</div>
-
-<div class="stats">
-<div class="stat"><p>Total Retailers</p><h2 id="retailerCount">0</h2></div>
-<div class="stat"><p>Total Balance</p><h2 id="totalBalance">₹0</h2></div>
-<div class="stat"><p>Wallet Requests</p><h2 id="requestCount">0</h2></div>
-<div class="stat"><p>Transactions</p><h2 id="transactionCount">0</h2></div>
-</div>
-
-<div class="card">
-<h2>Retailers</h2>
-<div class="tablewrap">
-<table>
-<thead><tr><th>Name</th><th>Mobile</th><th>Shop</th><th>Balance</th></tr></thead>
-<tbody id="retailerRows"></tbody>
-</table>
-</div>
-</div>
-
-<div class="card">
-<h2>Wallet Requests</h2>
-<div class="tablewrap">
-<table>
-<th>Name</th>
-<th>Mobile</th>
-<th>Shop</th>
-<th>Balance</th>
-<th>Status</th>
-<th>Action</th>
-<tbody id="requestRows"></tbody>
-</table>
-</div>
-</div>
-<p id="dashboardMessage"></p>
-</section>
-</main>
 
 <script>
-// STEP 1: Enter your Supabase Project URL below
+// SUPABASE CONNECTION
 const SUPABASE_URL = "https://jiwhkjgamamxwpzgqhps.supabase.co";
-
-// STEP 2: Enter your Supabase Publishable Key below
-const SUPABASE_KEY = "sb_publishable_rKm_E-yD9RSC8EiSIBSKOg_8NpFfyTk";
+const SUPABASE_KEY = "PASTE_YOUR_EXISTING_PUBLISHABLE_KEY_HERE";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+// MESSAGE
 function showMessage(message){
  document.getElementById("message").textContent = message;
 }
 
- async function login(){
-
+// LOGIN
+async function login(){
  const email = document.getElementById("email").value.trim();
  const password = document.getElementById("password").value;
 
@@ -118,9 +30,7 @@ function showMessage(message){
 
  showMessage("Logging in...");
 
- const {data,error} = await db.auth.signInWithPassword({
-  email,password
- });
+ const {data,error} = await db.auth.signInWithPassword({email,password});
 
  if(error){
   showMessage(error.message);
@@ -130,64 +40,9 @@ function showMessage(message){
  const userId = data.user.id;
 
  const {data:profile,error:profileError} = await db
-  .from("profiles")
-  .select("*")
-  .eq("id",userId)
-  .single();
+  .from("profiles").select("*").eq("id",userId).single();
 
  if(profileError || !profile){
-  await db.auth.signOut();
-  showMessage("Profile not found.");
-  return;
- }
-
- if(profile.role === "admin"){
-  document.getElementById("loginBox").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
-  await loadDashboard();
-  return;
- }
-
- if(profile.role === "retailer"){
-
-  const {data:retailer,error:retailerError} = await db
-   .from("retailers")
-   .select("*")
-   .eq("user_id",userId)
-   .single();
-
-  if(retailerError || !retailer || retailer.status !== "active"){
-   await db.auth.signOut();
-   showMessage("Retailer account not approved or not found.");
-   return;
-  }
-
-  document.getElementById("loginBox").classList.add("hidden");
-  document.getElementById("retailerDashboard").classList.remove("hidden");
-
-  await loadRetailerDashboard();
-  return;
- }
-
-await db.auth.signOut();
-showMessage("Invalid user role.");
-}
-
-async function loadDashboard(){
- const [retailersResult,requestsResult,transactionsResult] = await Promise.all([
-  db.from("retailers").select("*"),
-  db.from("wallet_requests").select("*"),
-  db.from("transaction").select("*")
- ]);
-
-if(retailersResult.error || requestsResult.error || transactionsResult.error){
- alert("Dashboard data load failed.");
- return;
-}
-
-const retailers = retailersResult.data || [];
-const requests = requestsResult.data || [];
-const transactions = transactionsResult.data || [];
   await db.auth.signOut();
   showMessage("Profile not found.");
   return;
@@ -202,12 +57,27 @@ const transactions = transactionsResult.data || [];
  }
 
  if(profile.role === "retailer"){
-
   const {data:retailer,error:retailerError} = await db
-   .from("retailers")
-   .select("*")
-   .eq("user_id",userId)
-   .single();
+   .from("retailers").select("*").eq("user_id",userId).single();
+
+  if(retailerError || !retailer || retailer.status !== "active"){
+   await db.auth.signOut();
+   document.getElementById("loginBox").classList.remove("hidden");
+   showMessage("Retailer account not approved or not found.");
+   return;
+  }
+
+  document.getElementById("retailerDashboard").classList.remove("hidden");
+  await loadRetailerDashboard();
+  return;
+ }
+
+ await db.auth.signOut();
+ document.getElementById("loginBox").classList.remove("hidden");
+ showMessage("Invalid user role.");
+}
+
+// ADMIN DASHBOARD
 async function loadDashboard(){
  const msg = document.getElementById("dashboardMessage");
  msg.textContent = "Loading...";
@@ -237,68 +107,60 @@ async function loadDashboard(){
   "₹" + total.toLocaleString("en-IN");
 
  document.getElementById("retailerRows").innerHTML = retailers.map(r=>`
- <tr>
- <td>${safe(r.retailers_name)}</td>
- <td>${safe(r.mobile)}</td>
- <td>${safe(r.shop_name)}</td>
- <td>₹${Number(r.balance)||0}</td>
- <td>${safe(r.status)}</td>
- <td>${r.status === "pending" ? `<button onclick="approveRetailer('${r.id}')">Approve</button>` : "Approved"}</td>
- </tr>
+  <tr>
+   <td>${safe(r.retailers_name)}</td>
+   <td>${safe(r.mobile)}</td>
+   <td>${safe(r.shop_name)}</td>
+   <td>₹${Number(r.balance)||0}</td>
+   <td>${safe(r.status)}</td>
+   <td>${r.status === "pending" ? `<button onclick="approveRetailer('${r.id}')">Approve</button>` : "Approved"}</td>
+  </tr>
  `).join("");
 
  document.getElementById("requestRows").innerHTML = requests.map(r=>`
- <tr>
- <td>${safe(r.retailer_id)}</td>
- <td>₹${Number(r.amount)||0}</td>
- <td>${safe(r.status)}</td>
- </tr>
+  <tr>
+   <td>${safe(r.retailer_id)}</td>
+   <td>₹${Number(r.amount)||0}</td>
+   <td>${safe(r.status)}</td>
+  </tr>
  `).join("");
 
  msg.textContent = "Dashboard updated.";
 }
 
+// RETAILER DASHBOARD
 async function loadRetailerDashboard(){
-
  const {data:{user}} = await db.auth.getUser();
  if(!user) return;
 
  const {data:retailer,error} = await db
-  .from("retailers")
-  .select("*")
-  .eq("user_id",user.id)
-  .single();
+  .from("retailers").select("*").eq("user_id",user.id).single();
 
  if(error || !retailer) return;
 
  document.getElementById("retailerName").textContent = retailer.retailers_name;
-
  document.getElementById("retailerBalance").textContent =
   "₹" + (Number(retailer.balance)||0);
 
  const {data:requests} = await db
-  .from("wallet_requests")
-  .select("*")
-  .eq("retailer_id",retailer.id);
+  .from("wallet_requests").select("*").eq("retailer_id",retailer.id);
 
  document.getElementById("myRequests").innerHTML =
   (requests || []).map(r=>`
-  <p>Amount: ₹${Number(r.amount)||0} | Status: ${safe(r.status)}</p>
+   <p>Amount: ₹${Number(r.amount)||0} | Status: ${safe(r.status)}</p>
   `).join("") || "No requests found.";
 
  const {data:transactions} = await db
-  .from("transaction")
-  .select("*")
-  .eq("retailer_id",retailer.id);
+  .from("transaction").select("*").eq("retailer_id",retailer.id);
 
  document.getElementById("myTransactions").innerHTML =
   (transactions || []).map(t=>`
-  <p>Amount: ₹${Number(t.amount)||0}</p>
+   <p>Amount: ₹${Number(t.amount)||0}</p>
   `).join("") || "No transactions found.";
 }
 
+// WALLET REQUEST
 async function requestWallet(){
-
  const amount = Number(document.getElementById("walletAmount").value);
  const msg = document.getElementById("walletMessage");
 
@@ -308,12 +170,13 @@ async function requestWallet(){
  }
 
  const {data:{user}} = await db.auth.getUser();
+ if(!user){
+  msg.textContent = "Please login again.";
+  return;
+ }
 
  const {data:retailer,error} = await db
-  .from("retailers")
-  .select("id")
-  .eq("user_id",user.id)
-  .single();
+  .from("retailers").select("id").eq("user_id",user.id).single();
 
  if(error || !retailer){
   msg.textContent = "Retailer not found.";
@@ -335,9 +198,10 @@ async function requestWallet(){
 
  msg.textContent = "Wallet request submitted!";
  document.getElementById("walletAmount").value = "";
-
  await loadRetailerDashboard();
 }
+
+// RETAILER REGISTRATION
 async function registerRetailer(){
  const name = document.getElementById("regName").value.trim();
  const mobile = document.getElementById("regMobile").value.trim();
@@ -345,7 +209,6 @@ async function registerRetailer(){
  const address = document.getElementById("regAddress").value.trim();
  const email = document.getElementById("regEmail").value.trim();
  const password = document.getElementById("regPassword").value;
-
  const msg = document.getElementById("registerMessage");
 
  if(!name || !mobile || !shop || !address || !email || !password){
@@ -360,10 +223,7 @@ async function registerRetailer(){
 
  msg.textContent = "Registering...";
 
- const {data,error} = await db.auth.signUp({
-  email,
-  password
- });
+ const {data,error} = await db.auth.signUp({email,password});
 
  if(error){
   msg.textContent = error.message;
@@ -371,7 +231,7 @@ async function registerRetailer(){
  }
 
  if(!data.session){
-  msg.textContent = "Please verify your email, then contact Admin to complete registration.";
+  msg.textContent = "Please verify your email, then contact Admin.";
   return;
  }
 
@@ -407,7 +267,9 @@ async function registerRetailer(){
 
  msg.textContent = "Registration successful! Waiting for Admin approval.";
 }
- async function approveRetailer(id){
+
+// APPROVE RETAILER
+async function approveRetailer(id){
  const {error} = await db
   .from("retailers")
   .update({status:"active"})
@@ -421,86 +283,19 @@ async function registerRetailer(){
  alert("Retailer approved successfully!");
  await loadDashboard();
 }
-async function logout(){
 
+// LOGOUT
+async function logout(){
  await db.auth.signOut();
 
  document.getElementById("dashboard").classList.add("hidden");
-
  document.getElementById("retailerDashboard").classList.add("hidden");
-
  document.getElementById("loginBox").classList.remove("hidden");
 
  showMessage("Logged out successfully.");
 }
- await db.auth.signOut();
- document.getElementById("dashboard").classList.add("hidden");
- document.getElementById("loginBox").classList.remove("hidden");
- showMessage("Logged out.");
-}
-db.auth.getSession().then(async ({data})=>{
 
- if(data.session){
-
-  const userId = data.session.user.id;
-
-  const {data:profile} = await db
-   .from("profiles")
-   .select("role")
-   .eq("id",userId)
-   .single();
-
-  if(profile && profile.role === "admin"){
-
-   document.getElementById("loginBox").classList.add("hidden");
-   document.getElementById("dashboard").classList.remove("hidden");
-
-   await loadDashboard();
-
-  }else if(profile && profile.role === "retailer"){
-
-   const {data:retailer} = await db
-    .from("retailers")
-    .select("status")
-    .eq("user_id",userId)
-    .single();
-
-   if(retailer && retailer.status === "active"){
-
-    document.getElementById("loginBox").classList.add("hidden");
-    document.getElementById("retailerDashboard").classList.remove("hidden");
-
-    await loadRetailerDashboard();
-
-   }else{
-
-    await db.auth.signOut();
-
-   }
-
-  }else{
-
-   await db.auth.signOut();
-
-  }
- }
-});
-  function safe(value){
-   async function approveRetailer(id){
-
- const {error} = await db
-  .from("retailers")
-  .update({status:"active"})
-  .eq("id",id);
-
- if(error){
-  alert(error.message);
-  return;
- }
-
- alert("Retailer approved!");
- await loadDashboard();
-}
+// SAFE TEXT
 function safe(value){
  return String(value ?? "-").replace(/[&<>"']/g,c=>({
   "&":"&amp;",
@@ -510,6 +305,35 @@ function safe(value){
   "'":"&#39;"
  }[c]));
 }
+
+// RESTORE LOGIN SESSION
+db.auth.getSession().then(async ({data})=>{
+ if(!data.session) return;
+
+ const userId = data.session.user.id;
+
+ const {data:profile} = await db
+  .from("profiles").select("role").eq("id",userId).single();
+
+ if(profile && profile.role === "admin"){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+  await loadDashboard();
+ }else if(profile && profile.role === "retailer"){
+  const {data:retailer} = await db
+   .from("retailers").select("status").eq("user_id",userId).single();
+
+  if(retailer && retailer.status === "active"){
+   document.getElementById("loginBox").classList.add("hidden");
+   document.getElementById("retailerDashboard").classList.remove("hidden");
+   await loadRetailerDashboard();
+  }else{
+   await db.auth.signOut();
+  }
+ }else{
+  await db.auth.signOut();
+ }
+});
 </script>
 </body>
 </html>
