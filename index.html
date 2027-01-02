@@ -184,7 +184,7 @@ async function loadDashboard(){
       : "Approved"}
    </td>
   </tr>
- `).join("") || "<tr><td colspan='6'>No retailers found</td></tr>"; || "<tr><td colspan='4'>No retailers found</td></tr>";
+ `).join("") || "<tr><td colspan='6'>No retailers found</td></tr>"; ||
 
  document.getElementById("requestRows").innerHTML = requests.map(r=>`
   <tr>
