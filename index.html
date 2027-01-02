@@ -218,6 +218,98 @@ async function loadRetailerDashboard(){
 }
 
 async function requestWallet(){
+async function loadDashboard(){
+
+ const msg = document.getElementById("dashboardMessage");
+ msg.textContent = "Loading...";
+
+ const [retailersResult,requestsResult,transactionsResult] = await Promise.all([
+  db.from("retailers").select("*"),
+  db.from("wallet_requests").select("*"),
+  db.from("transaction").select("*")
+ ]);
+
+ if(retailersResult.error || requestsResult.error || transactionsResult.error){
+  msg.textContent = "Database error";
+  return;
+ }
+
+ const retailers = retailersResult.data || [];
+ const requests = requestsResult.data || [];
+ const transactions = transactionsResult.data || [];
+
+ document.getElementById("retailerCount").textContent = retailers.length;
+ document.getElementById("requestCount").textContent = requests.length;
+ document.getElementById("transactionCount").textContent = transactions.length;
+
+ const total = retailers.reduce((sum,r)=>sum + (Number(r.balance)||0),0);
+
+ document.getElementById("totalBalance").textContent =
+  "₹" + total.toLocaleString("en-IN");
+
+ document.getElementById("retailerRows").innerHTML = retailers.map(r=>`
+ <tr>
+ <td>${safe(r.retailers_name)}</td>
+ <td>${safe(r.mobile)}</td>
+ <td>${safe(r.shop_name)}</td>
+ <td>₹${Number(r.balance)||0}</td>
+ <td>${safe(r.status)}</td>
+ <td>${r.status === "pending" ? `<button onclick="approveRetailer('${r.id}')">Approve</button>` : "Approved"}</td>
+ </tr>
+ `).join("");
+
+ document.getElementById("requestRows").innerHTML = requests.map(r=>`
+ <tr>
+ <td>${safe(r.retailer_id)}</td>
+ <td>₹${Number(r.amount)||0}</td>
+ <td>${safe(r.status)}</td>
+ </tr>
+ `).join("");
+
+ msg.textContent = "Dashboard updated.";
+}
+
+async function loadRetailerDashboard(){
+
+ const {data:{user}} = await db.auth.getUser();
+ if(!user) return;
+
+ const {data:retailer,error} = await db
+  .from("retailers")
+  .select("*")
+  .eq("user_id",user.id)
+  .single();
+
+ if(error || !retailer) return;
+
+ document.getElementById("retailerName").textContent = retailer.retailers_name;
+
+ document.getElementById("retailerBalance").textContent =
+  "₹" + (Number(retailer.balance)||0);
+
+ const {data:requests} = await db
+  .from("wallet_requests")
+  .select("*")
+  .eq("retailer_id",retailer.id);
+
+ document.getElementById("myRequests").innerHTML =
+  (requests || []).map(r=>`
+  <p>Amount: ₹${Number(r.amount)||0} | Status: ${safe(r.status)}</p>
+  `).join("") || "No requests found.";
+
+ const {data:transactions} = await db
+  .from("transaction")
+  .select("*")
+  .eq("retailer_id",retailer.id);
+
+ document.getElementById("myTransactions").innerHTML =
+  (transactions || []).map(t=>`
+  <p>Amount: ₹${Number(t.amount)||0}</p>
+  `).join("") || "No transactions found.";
+}
+
+async function requestWallet(){
+
  const amount = Number(document.getElementById("walletAmount").value);
  const msg = document.getElementById("walletMessage");
 
@@ -256,109 +348,6 @@ async function requestWallet(){
  document.getElementById("walletAmount").value = "";
 
  await loadRetailerDashboard();
-}
-
- const {data:{user}} = await db.auth.getUser();
-
- if(!user) return;
-
- const {data:retailer,error} = await db
-  .from("retailers")
-  .select("*")
-  .eq("user_id",user.id)
-  .single();
-
- if(error || !retailer){
-  alert("Retailer details not found.");
-  return;
- }
-
- document.getElementById("retailerName").textContent =
-  retailer.retailers_name;
-
- document.getElementById("retailerBalance").textContent =
-  "₹" + (Number(retailer.balance) || 0);
-
- const {data:requests} = await db
-  .from("wallet_requests")
-  .select("*")
-  .eq("retailer_id",retailer.id);
-
- document.getElementById("myRequests").innerHTML =
-  (requests || []).map(r => `
-   <p>Amount: ₹${Number(r.amount) || 0}
-   | Status: ${safe(r.status)}</p>
-  `).join("") || "No requests found.";
-
- const {data:transactions} = await db
-  .from("transaction")
-  .select("*")
-  .eq("retailer_id",retailer.id);
-
- document.getElementById("myTransactions").innerHTML =
-  (transactions || []).map(t => `
-   <p>Amount: ₹${Number(t.amount) || 0}</p>
-  `).join("") || "No transactions found.";
-}
- const msg = document.getElementById("dashboardMessage");
- msg.textContent = "Loading...";
-
- const [retailersResult,requestsResult,transactionsResult] = await Promise.all([
-  db.from("retailers").select("*"),
-  db.from("wallet_requests").select("*"),
-  db.from("transaction").select("*")
- ]);
-
- if(retailersResult.error || requestsResult.error || transactionsResult.error){
-  msg.textContent = "Database error: " +
-   (retailersResult.error?.message ||
-    requestsResult.error?.message ||
-    transactionsResult.error?.message);
-  return;
- }
-
- const retailers = retailersResult.data || [];
- const requests = requestsResult.data || [];
- const transactions = transactionsResult.data || [];
-
- document.getElementById("retailerCount").textContent = retailers.length;
- document.getElementById("requestCount").textContent = requests.length;
- document.getElementById("transactionCount").textContent = transactions.length;
-
- const total = retailers.reduce((sum,r)=>sum + (Number(r.balance)||0),0);
- document.getElementById("totalBalance").textContent =
-  "₹" + total.toLocaleString("en-IN");
-
-  document.getElementById("retailerRows").innerHTML = retailers.map(r=>`
-  <tr>
-   <td>${safe(r.retailers_name)}</td>
-   <td>${safe(r.mobile)}</td>
-   <td>${safe(r.shop_name)}</td>
-   <td>₹${Number(r.balance)||0}</td>
-   <td>${safe(r.status)}</td>
-   <td>
-   ${String(r.status || "").trim().toLowerCase() === "pending"
-      ? `<button onclick="approveRetailer('${r.id}')">Approve</button>`
-      : "Approved"}
-   </td>
-  </tr>
- `).join("") || "<tr><td colspan='6'>No retailers found</td></tr>";
-
- document.getElementById("requestRows").innerHTML = requests.map(r=>`
-  <tr>
-   <td>${safe(r.retailer_id)}</td>
-   <td>₹${Number(r.amount)||0}</td>
-   <td>${safe(r.status)}</td>
-  </tr>
- `).join("") || "<tr><td colspan='3'>No wallet requests found</td></tr>";
-
- msg.textContent = "Dashboard updated.";
-}
-
-function safe(value){
- return String(value ?? "-").replace(/[&<>"']/g,c=>({
-  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
- }[c]));
 }
 async function registerRetailer(){
  const name = document.getElementById("regName").value.trim();
